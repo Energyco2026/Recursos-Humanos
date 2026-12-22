@@ -362,6 +362,22 @@
     .cost-trend-control{min-width:250px}.cost-trend-control label{display:block;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:5px}.cost-trend-control select{width:100%;padding:10px 12px;border:1px solid #d7dee9;border-radius:10px;background:#fff;color:var(--navy)}
     .cost-trend-summary{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}.cost-trend-chip{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px 11px;color:var(--muted);font-size:12px}.cost-trend-chip b{color:var(--navy);font-size:14px}.cost-trend-chip.positive{background:#eef8df;color:#527d00}.cost-trend-chip.negative{background:#fff1f2;color:#b91c1c}
     .cost-trend-chart{width:100%;overflow-x:auto}.cost-trend-chart svg{display:block;width:100%;min-width:680px;height:auto}.cost-trend-empty{padding:32px;text-align:center;color:var(--muted)}
+    .liq-filtros{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0}
+    .liq-masivo{display:grid;grid-template-columns:2fr .7fr auto auto;gap:10px;align-items:end;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+    .liq-wrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:12px}
+    .liq-tabla{width:100%;min-width:1240px;border-collapse:collapse;font-size:13px}
+    .liq-tabla th{position:sticky;top:0;background:#f3f6fa;color:var(--navy);text-align:left;padding:9px 10px;z-index:1;white-space:nowrap}
+    .liq-tabla td{border-top:1px solid var(--line);padding:9px 10px;vertical-align:top}
+    .liq-tabla .right{white-space:nowrap}.liq-tabla small{display:block;color:var(--muted);margin-top:2px}
+    .liq-tabla tr.sel td{background:#f6fbec}.liq-tabla tr.hecha td{color:var(--muted)}
+    .liq-parte{display:grid;grid-template-columns:minmax(140px,1fr) 60px 80px 84px 26px;gap:6px;align-items:center;margin-bottom:5px}
+    .liq-parte input,.liq-parte select{width:100%;padding:6px;border:1px solid #d7dee9;border-radius:7px;background:#fff}
+    .liq-parte .right{font-weight:800;color:var(--navy)}
+    .liq-tag{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800;background:#eef8df;color:#527d00}
+    .liq-tag.am{background:#fff8e6;color:#8a5a00}.liq-tag.gr{background:#edf2f7;color:#475569}
+    .liq-tabla details{font-size:12px}.liq-tabla summary{cursor:pointer;font-weight:700;color:#8a5a00}
+    .liq-pie{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+    @media(max-width:1000px){.liq-filtros,.liq-masivo{grid-template-columns:1fr 1fr}}
     .invoice-check{width:18px;height:18px}.right{text-align:right!important}.center{text-align:center!important}
     .participant-row{display:grid;grid-template-columns:2fr .8fr 1fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px}
     .participant-row input,.participant-row select{width:100%;padding:9px;border:1px solid #d7dee9;border-radius:9px}
@@ -785,6 +801,26 @@
           </div>
           <div id="commConnection" class="status-note">Fuente financiera: sin consultar.</div>
           <div id="commExistingWarning" class="status-note warn hidden" style="margin-top:8px"></div>
+          <div class="commission-panel" id="liqPanel">
+            <h3 style="margin:0 0 4px">Liquidación rápida</h3>
+            <div class="muted">Marca varias PO, asigna empleado y porcentaje, y guárdalas todas juntas. La base es lo cobrado sin retenciones.</div>
+            <div class="liq-filtros">
+              <div class="field-lite"><label for="liqMin">Facturado desde ($)</label><input id="liqMin" type="number" min="0" step="100" value="5000"></div>
+              <div class="field-lite"><label for="liqDesde">Desde la PO</label><input id="liqDesde" type="number" min="0" value="1804"></div>
+              <div class="field-lite"><label for="liqCobro">Cobro</label><select id="liqCobro"><option value="pagado">Pagadas completas</option><option value="parcial">Con pago parcial</option><option value="">Todas las cobradas</option></select></div>
+              <div class="field-lite"><label for="liqEstado">Comisión</label><select id="liqEstado"><option value="libre">Sin comisión registrada</option><option value="odoo">Con comisión en Odoo</option><option value="guardada">Guardadas aquí</option><option value="">Todas</option></select></div>
+              <div class="field-lite"><label for="liqBuscar">Buscar</label><input id="liqBuscar" placeholder="PO, cliente o vendedor"></div>
+            </div>
+            <div class="liq-masivo">
+              <div class="field-lite"><label for="liqEmp">Empleado para las PO marcadas</label><select id="liqEmp"></select></div>
+              <div class="field-lite"><label for="liqPct">% comisión</label><input id="liqPct" type="number" min="0" max="100" step="0.01" placeholder="Ej. 1"></div>
+              <button class="btn-mini blue" id="liqAplicar" type="button" style="padding:11px 14px">Aplicar a marcadas</button>
+              <button class="btn-mini" id="liqLimpiar" type="button" style="padding:11px 14px">Limpiar</button>
+            </div>
+            <div class="status-note warn hidden" id="liqAviso" style="margin-bottom:12px"></div>
+            <div class="liq-wrap"><table class="liq-tabla"><thead><tr><th class="center"><input type="checkbox" class="invoice-check" id="liqTodas" aria-label="Marcar todas las visibles"></th><th>PO</th><th>Vendedor en Odoo</th><th class="right">Facturado</th><th class="right">Cobrado (base)</th><th class="right">Margen</th><th style="min-width:170px">Comisión</th><th style="min-width:440px">Empleado · % · anticipo · neto</th></tr></thead><tbody id="liqBody"><tr><td colspan="8">Consultando datos...</td></tr></tbody></table></div>
+            <div class="liq-pie"><div id="liqTotales" class="muted" aria-live="polite"></div><button class="btn-success" id="liqGuardar" type="button">Guardar liquidaciones</button></div>
+          </div>
           <div class="commission-panel" style="margin-top:14px">
             <div class="commission-grid">
               <div class="field-lite span-2"><label>PO / Proyecto</label><input id="commProject" list="commProjectList" placeholder="Escribe o elige el número de PO..."><datalist id="commProjectList"></datalist></div>
@@ -835,7 +871,7 @@
             </div>
             <div class="btn-row"><button class="btn-secondary" id="commPrintBtn">Generar reporte</button><button class="btn-secondary" id="commExcelBtn">Exportar Excel</button><button class="btn-success" id="commSaveBtn">Guardar cálculo</button></div>
           </div>
-          <div class="commission-panel"><h3>Guardados / pendientes de pago</h3><div id="commSaved">Sin cálculos guardados.</div></div>
+          <div class="commission-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px"><h3 style="margin:0">Guardados / pendientes de pago</h3><button class="btn-mini green" id="commPayAllBtn" type="button">Marcar todas como pagadas</button></div><div id="commSaved">Sin cálculos guardados.</div></div>
           <div class="commission-panel">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
               <h3 style="margin:0">Comisiones pagadas</h3>
@@ -2493,12 +2529,18 @@ async function loadPublicEvaluation(token){
 function num(v){return Number(v||0)}
 function pctText(v){return Number.isFinite(v)?v.toLocaleString("es-EC",{minimumFractionDigits:1,maximumFractionDigits:1})+"%":"—"}
 async function ensureOpsSession(){if(!opsSb)return false;const {data}=await opsSb.auth.getSession();if(data.session)return true;const email=(await sb.auth.getUser()).data.user?.email;if(!email)return false;const pw=prompt("Para conectar la fuente financiera, ingresa tu contraseña del dashboard de Operaciones para "+email+":");if(!pw)return false;const r=await opsSb.auth.signInWithPassword({email,password:pw});if(r.error){alert("No se pudo conectar la fuente financiera: "+r.error.message);return false;}return true}
+// Las notas de crédito llegan en positivo desde la sincronización: deben restar.
+function normalizeCommissionInvoice(f){
+  if(!/^(NotCr|RFact|R?NC)\b/i.test(String(f.factura||"").trim()))return f;
+  const neg=v=>-Math.abs(num(v));
+  return {...f,monto_total:neg(f.monto_total),monto_pagado:neg(f.monto_pagado),monto_retenciones:neg(f.monto_retenciones),saldo_pendiente:neg(f.saldo_pendiente)};
+}
 async function loadCommissionData(){
   if(!await ensureOpsSession()){commissionsLoaded=false;$("commConnection").className="status-note err";$("commConnection").textContent="Fuente financiera no conectada. Pulsa Actualizar datos para intentar nuevamente.";return;}
   $("commConnection").className="status-note";$("commConnection").textContent="Consultando fuente financiera...";
-  const [pr,inv,ant,mrg]=await Promise.all([opsSb.from("vw_dashboard_operaciones").select("*").order("proyecto"),opsSb.from("facturas_servicio").select("*").order("fecha_factura",{ascending:false}),opsSb.from("anticipos_comisiones").select("*"),opsSb.from("vw_margen_analitica").select("*")]);
+  const [pr,inv,ant,mrg]=await Promise.all([opsSb.from("vw_dashboard_operaciones").select("*").order("proyecto"),opsSb.from("facturas_servicio").select("*").order("fecha_factura",{ascending:false}),opsSb.from("anticipos_comisiones").select("*"),opsSb.from("vw_margen_analitica").select("*"),loadLiqOdoo()]);
   if(pr.error||inv.error){$("commConnection").className="status-note err";$("commConnection").textContent="No se pudieron consultar datos financieros: "+esc(pr.error?.message||inv.error?.message||"");return;}
-  opsProjects=pr.data||[];opsInvoices=(inv.data||[]).map(f=>({...f,monto_retenciones:num(f.monto_retenciones),monto_cobrado:Math.round((num(f.monto_pagado)-num(f.monto_retenciones))*100)/100}));opsMargins=mrg&&!mrg.error?(mrg.data||[]):[];commissionsLoaded=true;
+  opsProjects=pr.data||[];opsInvoices=(inv.data||[]).filter(f=>f.activa!==false).map(normalizeCommissionInvoice).map(f=>({...f,monto_retenciones:num(f.monto_retenciones),monto_cobrado:Math.round((num(f.monto_pagado)-num(f.monto_retenciones))*100)/100}));opsMargins=mrg&&!mrg.error?(mrg.data||[]):[];commissionsLoaded=true;
   anticiposComisiones={};
   (ant.data||[]).forEach(a=>{if(a.empleado_nombre)anticiposComisiones[a.empleado_nombre.trim().toLowerCase()]=num(a.saldo_anticipo)});
   const anticipoTexto=ant.error?" (sin datos de anticipo: "+ant.error.message+")":` · ${(ant.data||[]).length} saldos de anticipo`;
@@ -2511,6 +2553,8 @@ async function loadCommissionData(){
   if(!$("commPeriod").value){const d=new Date();$("commPeriod").value=d.toISOString().slice(0,7)}
   await loadSavedCommissions();
   recalcCommission();
+  fillLiqEmployees();
+  renderLiq();
 }
 function poFromText(t){const m=String(t||"").match(/(\d{3,8})/);return m?String(parseInt(m[1],10)):null}
 function currentCommissionProject(){
@@ -2524,7 +2568,7 @@ function currentCommissionProject(){
   return {proyecto:poNum,proyecto_nombre:invs[0].cliente||"",monto_contrato:0,presupuesto_aterrizado:0,real_ejecutado:0,_sinControlCostos:true};
 }
 function invoicesForProject(po,p){const poNum=poFromText(po)||po;let invs=opsInvoices.filter(f=>poFromText(f.orden_venta)===poNum||poFromText(f.analitica)===poNum);if(!invs.length){const needles=[String(po),String(p?.proyecto_nombre||"")].filter(x=>x.length>=3).map(x=>x.toLowerCase());invs=opsInvoices.filter(f=>{const txt=[f.analitica,f.orden_venta].join(" ").toLowerCase();return needles.some(n=>txt.includes(n))})}return invs}
-function renderCommissionProject(){const p=currentCommissionProject();if(!p){clearCommissionView();$("commExistingWarning").classList.add("hidden");return;}checkExistingCommissionForPO(p);const invs=invoicesForProject(p.proyecto,p),bt=$("commBaseType").value;$("commClient").value=[...new Set(invs.map(x=>x.cliente).filter(Boolean))].join(" / ")||p.proyecto_nombre||"";$("commAnalytic").value=[...new Set(invs.map(x=>x.analitica).filter(Boolean))].join(" / ")||p.proyecto_nombre||"";$("commInvoiceBody").innerHTML=invs.map(f=>{const checked=bt==="cobrado"?num(f.monto_cobrado)>0:true;return `<tr><td class="center"><input class="invoice-check" type="checkbox" data-invoice="${f.odoo_id}" ${checked?"checked":""}></td><td>${esc(f.factura||"—")}</td><td>${esc(f.cliente||"—")}</td><td>${esc(f.analitica||"—")}</td><td>${esc(f.vendedor||"—")}</td><td class="right">${money(f.monto_total)}</td><td class="right">${money(f.monto_retenciones)}</td><td class="right">${money(f.monto_cobrado)}</td><td class="right">${money(f.saldo_pendiente)}</td></tr>`}).join("")||'<tr><td colspan="9">No se encontraron facturas asociadas a esta PO.</td></tr>';document.querySelectorAll("[data-invoice]").forEach(c=>c.onchange=recalcCommission);const expected=(!p._sinControlCostos&&num(p.monto_contrato))?(num(p.monto_contrato)-num(p.presupuesto_aterrizado))/num(p.monto_contrato)*100:NaN, real=(!p._sinControlCostos&&num(p.monto_contrato))?(num(p.monto_contrato)-num(p.real_ejecutado))/num(p.monto_contrato)*100:NaN;$("commSale").textContent=money(p.monto_contrato);$("commMarginExpected").textContent=pctText(expected);$("commMarginReal").textContent=pctText(real);if(!$("commParticipants").children.length)addParticipant();recalcCommission()}
+function renderCommissionProject(){const p=currentCommissionProject();if(!p){clearCommissionView();$("commExistingWarning").classList.add("hidden");return;}checkExistingCommissionForPO(p);const invs=invoicesForProject(p.proyecto,p),bt=$("commBaseType").value;$("commClient").value=[...new Set(invs.map(x=>x.cliente).filter(Boolean))].join(" / ")||p.proyecto_nombre||"";$("commAnalytic").value=[...new Set(invs.map(x=>x.analitica).filter(Boolean))].join(" / ")||p.proyecto_nombre||"";$("commInvoiceBody").innerHTML=invs.map(f=>{const checked=bt==="cobrado"?num(f.monto_cobrado)!==0:true;return `<tr><td class="center"><input class="invoice-check" type="checkbox" data-invoice="${f.odoo_id}" ${checked?"checked":""}></td><td>${esc(f.factura||"—")}</td><td>${esc(f.cliente||"—")}</td><td>${esc(f.analitica||"—")}</td><td>${esc(f.vendedor||"—")}</td><td class="right">${money(f.monto_total)}</td><td class="right">${money(f.monto_retenciones)}</td><td class="right">${money(f.monto_cobrado)}</td><td class="right">${money(f.saldo_pendiente)}</td></tr>`}).join("")||'<tr><td colspan="9">No se encontraron facturas asociadas a esta PO.</td></tr>';document.querySelectorAll("[data-invoice]").forEach(c=>c.onchange=recalcCommission);const expected=(!p._sinControlCostos&&num(p.monto_contrato))?(num(p.monto_contrato)-num(p.presupuesto_aterrizado))/num(p.monto_contrato)*100:NaN, real=(!p._sinControlCostos&&num(p.monto_contrato))?(num(p.monto_contrato)-num(p.real_ejecutado))/num(p.monto_contrato)*100:NaN;$("commSale").textContent=money(p.monto_contrato);$("commMarginExpected").textContent=pctText(expected);$("commMarginReal").textContent=pctText(real);if(!$("commParticipants").children.length)addParticipant();recalcCommission()}
 function renderCommissionMargin(comision){const ids=["commAccIncome","commAccCost","commAccProfit","commAccMargin","commAccCommission","commAccNetPct"];const names=($("commAnalytic").value||"").split(" / ").map(x=>x.trim()).filter(Boolean);const rows=opsMargins.filter(r=>names.includes(String(r.analitica_nombre||"").trim()));if(!rows.length){ids.forEach(i=>$(i).textContent="—");$("commAccNetValue").textContent="";$("commAccNote").textContent=opsMargins.length?"Sin movimientos contables 2026 para la analítica "+(names.join(" / ")||"—")+".":"Margen contable no disponible (sin acceso a la vista vw_margen_analitica).";return;}const ing=rows.reduce((a,r)=>a+num(r.ingresos),0),cost=rows.reduce((a,r)=>a+num(r.costo_directo)+num(r.gastos),0),util=ing-cost,queda=util-comision,pct=v=>ing?pctText(v/ing*100):"—";$("commAccIncome").textContent=money(ing);$("commAccCost").textContent=money(cost);$("commAccProfit").textContent=money(util);$("commAccMargin").textContent=pct(util);$("commAccCommission").textContent=money(comision);$("commAccNetPct").textContent=pct(queda);$("commAccNetValue").textContent=money(queda)+" después de comisión";const desde=rows.map(r=>r.desde).filter(Boolean).sort()[0],hasta=rows.map(r=>r.hasta).filter(Boolean).sort().at(-1);$("commAccNote").textContent="Margen contable según P&G por analítica de Odoo ("+rows.map(r=>r.analitica_nombre).join(" / ")+", asientos registrados del "+(desde||"—")+" al "+(hasta||"—")+"). Solo incluye movimientos desde 2026.";}
 function selectedInvoices(){const ids=[...document.querySelectorAll("[data-invoice]:checked")].map(x=>Number(x.dataset.invoice));return opsInvoices.filter(x=>ids.includes(Number(x.odoo_id)))}
 function recalcCommission(){const p=currentCommissionProject();if(!p)return;const selected=selectedInvoices(),fact=selected.reduce((a,x)=>a+num(x.monto_total),0),paid=selected.reduce((a,x)=>a+num(x.monto_cobrado),0),pend=selected.reduce((a,x)=>a+num(x.saldo_pendiente),0),bt=$("commBaseType").value,base=bt==="venta"?num(p.monto_contrato):bt==="facturado"?fact:paid;$("commInvoiced").textContent=money(fact);$("commPaid").textContent=money(paid);$("commPending").textContent=money(pend);$("commBase").value=money(base);$("commDocs").value=selected.length;$("commGross").value=money(base*num($("commPct").value)/100);document.querySelectorAll(".participant-row").forEach(row=>{const rate=num(row.querySelector(".part-pct").value),gross=base*rate/100,iess=gross*.0945,net=gross-iess,anticipo=num(row.querySelector(".part-anticipo-input")?.value);row.querySelector(".part-gross").value=money(gross);row.querySelector(".part-iess").value=money(iess);row.querySelector(".part-net").value=money(net);const nf=row.querySelector(".part-neto-final");if(nf)nf.textContent="Neto final a pagar: "+money(net-anticipo);const status=row.querySelector(".part-odoo-saldo");if(status)status.textContent=commissionOdooStatus(row.querySelector(".part-emp").selectedOptions[0]?.textContent)});const rows=[...document.querySelectorAll(".participant-row")],tg=rows.reduce((a,r)=>a+parseMoney(r.querySelector(".part-gross").value),0),ti=rows.reduce((a,r)=>a+parseMoney(r.querySelector(".part-iess").value),0);$("commTotalGross").textContent=money(tg);$("commTotalIess").textContent=money(ti);$("commTotalNet").textContent=money(tg-ti-rows.reduce((a,r)=>a+num(r.querySelector(".part-anticipo-input").value),0));renderCommissionMargin(rows.length?tg:base*num($("commPct").value)/100)}
@@ -2569,6 +2613,12 @@ function autofillAnticipo(select){
   recalcCommission();
 }
 async function saveCommission(){
+  // Un doble clic guardaba dos veces la misma comisión.
+  if(saveCommission.busy)return;
+  saveCommission.busy=true;
+  try{await saveCommissionNow();}finally{saveCommission.busy=false;}
+}
+async function saveCommissionNow(){
   const p=currentCommissionProject();
   if(!p){alert("Escribe o elige una PO válida (debe tener al menos una factura sincronizada).");return;}
   const po=p.proyecto;
@@ -2641,10 +2691,11 @@ function editSavedCommission(id){
   alert("Editando el cálculo de la PO "+calc.proyecto+". "+(parts.some(pt=>pt.anticipo_descontado==null)?"Este cálculo antiguo no conserva el anticipo aplicado. Confirma el descuento con el comprobante original antes de guardar.":"Se restauró el anticipo guardado de cada participante."));
 }
 async function loadSavedCommissions(){
-  const {data,error}=await sb.from("comisiones_calculos").select("*,comisiones_participantes(*)").order("creado_en",{ascending:false}).limit(100);
+  const {data,error}=await sb.from("comisiones_calculos").select("*,comisiones_participantes(*)").order("creado_en",{ascending:false}).limit(1000);
   if(error){$("commSaved").textContent=error.message;return;}
   savedCommissions=data||[];
   renderSavedCommissions();
+  if(commissionsLoaded)renderLiq();
 }
 function commissionCardHTML(x){
   return `<div class="saved-card">
@@ -2698,6 +2749,156 @@ function checkExistingCommissionForPO(p){
   box.innerHTML="⚠ Ya existe"+(existentes.length>1?"n "+existentes.length+" cálculos":" un cálculo")+" guardado(s) para la PO "+esc(p.proyecto)+":<br>"+
     existentes.map(x=>`${dateEC(x.periodo)} · Comisión bruta ${money(x.comision_bruta)} · ${x.incluir_pago?"<b>ya incluida en pago</b>":"no incluida en pago aún"}`).join("<br>");
 }
+/* ============================================================
+   LIQUIDACIÓN RÁPIDA — varias PO a la vez
+============================================================ */
+let liqOdoo={};            // PO -> comisiones ya registradas en Odoo
+let liqOdooError="";
+let liqSaving=false;
+const liqSel=new Set();
+const liqParts=new Map();  // PO -> [{emp,pct,anticipo}]
+const LIQ_CUENTAS=["501040315","502010103"];
+function liqMoney(v){const n=Math.round(num(v)*100)/100;return (n<0?"-":"")+"$"+Math.abs(n).toLocaleString("es-EC",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function r2(v){return Math.round((Number(v)+Number.EPSILON)*100)/100}
+async function loadLiqOdoo(){
+  liqOdoo={};liqOdooError="";
+  const {data,error}=await opsSb.from("forecast_pyg_analitico").select("analitica_nombre,fecha,ref,move_name,partner_nombre,saldo_analitico").eq("estado_move","posted").in("cuenta_codigo",LIQ_CUENTAS).limit(1000);
+  if(error||!(data||[]).length){liqOdooError=error?.message||"sin datos o sin permiso";return;}
+  data.forEach(x=>{
+    if(/reconocim|activaci[oó]n de costo/i.test((x.ref||"")+" "+(x.move_name||"")))return;
+    const po=poFromText(x.analitica_nombre);if(!po)return;
+    (liqOdoo[po]=liqOdoo[po]||[]).push({fecha:x.fecha,quien:/^DCOM/.test(x.move_name||"")||!x.ref?(x.partner_nombre||x.ref||x.move_name||""):x.ref,valor:num(x.saldo_analitico)});
+  });
+}
+function liqRows(){
+  const g={};
+  opsInvoices.forEach(f=>{const po=poFromText(f.orden_venta)||poFromText(f.analitica);if(po)(g[po]=g[po]||[]).push(f)});
+  return Object.entries(g).map(([po,fs])=>{
+    const sum=k=>r2(fs.reduce((a,f)=>a+num(f[k]),0));
+    const names=[...new Set(fs.map(f=>String(f.analitica||"").trim()).filter(Boolean))];
+    const mg=opsMargins.filter(m=>names.includes(String(m.analitica_nombre||"").trim()));
+    const ing=mg.reduce((a,m)=>a+num(m.ingresos),0),cos=mg.reduce((a,m)=>a+num(m.costo_directo)+num(m.gastos),0);
+    const od=liqOdoo[po]||[],odTotal=r2(od.reduce((a,x)=>a+x.valor,0));
+    const saved=(savedCommissions||[]).filter(x=>String(x.proyecto)===po);
+    const total=sum("monto_total"),saldo=sum("saldo_pendiente");
+    return {po,fs,names,cliente:[...new Set(fs.map(f=>f.cliente).filter(Boolean))].join(" / "),vendedor:[...new Set(fs.map(f=>String(f.vendedor||"").trim()).filter(Boolean))].join(" / "),
+      total,saldo,cobrado:sum("monto_cobrado"),ing,margen:ing>0?(ing-cos)/ing*100:NaN,sinCosto:ing>0&&cos<=0,conIva:ing>0&&total>ing*1.01,
+      od,odTotal,saved,estado:saved.length?"guardada":odTotal>0.01?"odoo":"libre"};
+  }).filter(x=>x.cobrado>0.01).sort((a,b)=>Number(a.po)-Number(b.po));
+}
+function liqVisible(){
+  const min=num($("liqMin").value),desde=num($("liqDesde").value),cobro=$("liqCobro").value,est=$("liqEstado").value,q=$("liqBuscar").value.trim().toLowerCase();
+  return liqRows().filter(x=>x.total>=min&&Number(x.po)>=desde&&(!cobro||(x.saldo<=0.01?"pagado":"parcial")===cobro)&&(!est||x.estado===est)&&(!q||(x.po+" "+x.cliente+" "+x.vendedor).toLowerCase().includes(q)));
+}
+function liqCalc(base,p){const bruta=r2(base*num(p.pct)/100),iess=r2(bruta*.0945),anticipo=r2(num(p.anticipo));return {bruta,iess,anticipo,neto:r2(bruta-iess-anticipo)}}
+function liqName(id){return allContracts.find(c=>String(c.empleado_id)===String(id))?.empleado_nombre||""}
+function fillLiqEmployees(){const v=$("liqEmp").value;$("liqEmp").innerHTML='<option value="">Selecciona...</option>'+employeeOptions();$("liqEmp").value=v}
+function renderLiq(){
+  if(!commissionsLoaded)return;
+  const rows=liqVisible(),opts=employeeOptions(),ids=new Set(rows.filter(x=>x.estado!=="guardada").map(x=>x.po));
+  // Solo se guarda lo que está a la vista.
+  [...liqSel].forEach(po=>{if(!ids.has(po))liqSel.delete(po)});
+  const av=$("liqAviso");av.classList.toggle("hidden",!liqOdooError);
+  av.textContent=liqOdooError?"No se pudo consultar las comisiones ya registradas en Odoo ("+liqOdooError+"). Verifícalas antes de guardar.":"";
+  $("liqBody").innerHTML=rows.map(x=>{
+    const fija=x.estado==="guardada",parts=liqParts.get(x.po)||[];
+    const com=fija?`<span class="liq-tag gr">Guardada aquí</span><small>${x.saved.map(c=>esc((c.comisiones_participantes||[]).map(p=>p.empleado_nombre+" "+num(p.pct_participacion)+"%").join(", "))+" · "+(c.incluir_pago?"pagada":"pendiente")).join("<br>")}</small>`
+      :x.estado==="odoo"?`<details><summary>${liqMoney(x.odTotal)} en Odoo</summary>${x.od.map(o=>`<small>${dateEC(o.fecha)} · ${esc(o.quien)} · ${liqMoney(o.valor)}</small>`).join("")}</details>`
+      :`<span class="liq-tag ${liqOdooError?"am":""}">${liqOdooError?"Sin verificar":"Sin registrar"}</span>`;
+    return `<tr class="${liqSel.has(x.po)?"sel":""} ${fija?"hecha":""}" data-liq="${x.po}"><td class="center"><input type="checkbox" class="invoice-check liq-check" aria-label="Marcar PO ${x.po}" ${liqSel.has(x.po)?"checked":""} ${fija?"disabled":""}></td>
+      <td><button class="btn-mini liq-abrir" type="button" title="Abrir en la calculadora">PO ${x.po}</button><small>${esc(x.cliente)}</small></td><td>${esc(x.vendedor||"—")}</td>
+      <td class="right">${liqMoney(x.total)}${x.saldo>0.01?`<small>Saldo ${liqMoney(x.saldo)}</small>`:""}</td><td class="right"><b>${liqMoney(x.cobrado)}</b>${x.conIva?"<small>Incluye IVA</small>":""}</td>
+      <td class="right">${pctText(x.margen)}${x.sinCosto?"<small>Sin costos</small>":""}</td><td>${com}</td>
+      <td>${fija?"—":parts.map((p,i)=>`<div class="liq-parte" data-i="${i}"><select data-k="emp" aria-label="Empleado"><option value="">Empleado...</option>${opts}</select><input data-k="pct" type="number" min="0" max="100" step="0.01" value="${esc(p.pct)}" aria-label="Porcentaje" placeholder="%"><input data-k="anticipo" type="number" min="0" step="0.01" value="${esc(p.anticipo)}" aria-label="Anticipo a descontar" placeholder="Anticipo"><span class="right">${liqMoney(liqCalc(x.cobrado,p).neto)}</span><button class="btn-mini danger liq-quitar" type="button" aria-label="Quitar empleado" style="padding:4px 7px">×</button></div>`).join("")+'<button class="btn-mini liq-mas" type="button">+ Empleado</button>'}</td></tr>`;
+  }).join("")||'<tr><td colspan="8">Ninguna PO cumple estos filtros.</td></tr>';
+  document.querySelectorAll("#liqBody .liq-parte").forEach(d=>{const po=d.closest("tr").dataset.liq;d.querySelector("select").value=liqParts.get(po)[d.dataset.i].emp});
+  const libres=rows.filter(x=>x.estado!=="guardada");
+  $("liqTodas").checked=libres.length>0&&libres.every(x=>liqSel.has(x.po));
+  renderLiqTotals(rows);
+}
+function renderLiqTotals(rows=liqVisible()){
+  const emp={};let n=0,bruta=0,neto=0;
+  rows.filter(x=>liqSel.has(x.po)).forEach(x=>{n++;(liqParts.get(x.po)||[]).forEach(p=>{const c=liqCalc(x.cobrado,p);bruta+=c.bruta;neto+=c.neto;if(p.emp){const e=emp[p.emp]=emp[p.emp]||{b:0,n:0};e.b+=c.bruta;e.n+=c.neto}})});
+  $("liqTotales").innerHTML=`<b>${rows.length} PO en la lista · ${n} marcadas</b> · Bruto ${liqMoney(bruta)} · Neto ${liqMoney(neto)}`+Object.entries(emp).map(([id,e])=>{const saldo=anticiposComisiones[liqName(id).trim().toLowerCase()];return `<br>${esc(liqName(id))}: bruto ${liqMoney(e.b)}, neto ${liqMoney(e.n)}${saldo>0?` · tiene ${liqMoney(saldo)} de anticipo por cruzar en Odoo`:""}`}).join("");
+  $("liqGuardar").disabled=!n||liqSaving;
+  $("liqGuardar").textContent=liqSaving?"Guardando...":n?`Guardar ${n} ${n===1?"liquidación":"liquidaciones"}`:"Guardar liquidaciones";
+}
+function applyLiq(){
+  const emp=$("liqEmp").value,pct=$("liqPct").value;
+  if(!liqSel.size)return alert("Marca al menos una PO.");
+  if(!emp||!(num(pct)>0&&num(pct)<=100))return alert("Elige el empleado y un porcentaje mayor que cero.");
+  liqSel.forEach(po=>{const a=liqParts.get(po)||[],p=a.find(x=>String(x.emp)===emp)||a.find(x=>!x.emp);if(p){p.emp=emp;p.pct=pct}else a.push({emp,pct,anticipo:""});liqParts.set(po,a)});
+  renderLiq();
+}
+async function saveLiq(){
+  if(liqSaving)return;
+  const rows=liqVisible().filter(x=>liqSel.has(x.po)),errs=[];
+  if(!rows.length)return;
+  rows.forEach(x=>{
+    const a=liqParts.get(x.po)||[];
+    if(!a.length||a.some(p=>!p.emp||!liqName(p.emp)))errs.push("PO "+x.po+": falta el empleado");
+    else if(a.some(p=>!(num(p.pct)>0&&num(p.pct)<=100)))errs.push("PO "+x.po+": revisa el porcentaje");
+    else if(new Set(a.map(p=>String(p.emp))).size!==a.length)errs.push("PO "+x.po+": empleado repetido");
+    else if(a.some(p=>num(p.anticipo)<0||liqCalc(x.cobrado,p).neto<0))errs.push("PO "+x.po+": el anticipo supera la comisión");
+  });
+  if(errs.length)return alert("No se guardó nada. Corrige:\n\n"+errs.slice(0,15).join("\n")+(errs.length>15?"\n... y "+(errs.length-15)+" más":""));
+  const calc=x=>(liqParts.get(x.po)||[]).map(p=>({...liqCalc(x.cobrado,p),emp:p.emp,pct:num(p.pct)}));
+  const bruto=r2(rows.reduce((a,x)=>a+calc(x).reduce((b,p)=>b+p.bruta,0),0)),conOdoo=rows.filter(x=>x.estado==="odoo");
+  if(!confirm(`Guardar ${rows.length} liquidaciones por ${liqMoney(bruto)} brutos, como pendientes de pago.`+(conOdoo.length?`\n\nATENCIÓN: ${conOdoo.length} ya tienen comisión en Odoo (PO ${conOdoo.map(x=>x.po).join(", ")}). Confirma que no sea la misma persona.`:"")+"\n\n¿Continuar?"))return;
+  liqSaving=true;renderLiqTotals();
+  try{
+    const ya=await sb.from("comisiones_calculos").select("proyecto").in("proyecto",rows.map(x=>x.po));
+    if(ya.error)throw new Error(ya.error.message);
+    if(ya.data.length)throw new Error("Estas PO ya fueron guardadas por otra persona o en otra ventana: "+[...new Set(ya.data.map(x=>x.proyecto))].join(", "));
+    const periodo=($("commPeriod").value||new Date().toISOString().slice(0,7))+"-01";
+    const ins=await sb.from("comisiones_calculos").insert(rows.map(x=>{const ps=calc(x),pr=opsProjects.find(p=>String(p.proyecto)===x.po);return {
+      periodo,proyecto:x.po,proyecto_nombre:pr?.proyecto_nombre||x.cliente||null,cliente:x.cliente||null,analitica:x.names.join(" / ")||null,
+      facturas_incluidas:x.fs.filter(f=>num(f.monto_cobrado)!==0).map(f=>f.odoo_id),base_tipo:"cobrado",valor_venta:num(pr?.monto_contrato),total_facturado:x.total,total_cobrado:x.cobrado,saldo_pendiente:x.saldo,
+      margen_esperado:null,margen_real:Number.isFinite(x.margen)?r2(x.margen):null,pct_comision:r2(ps.reduce((a,p)=>a+p.pct,0)),base_comision:x.cobrado,comision_bruta:r2(ps.reduce((a,p)=>a+p.bruta,0)),incluir_pago:false}})).select("id,proyecto");
+    if(ins.error)throw new Error(ins.error.message);
+    const idDe=Object.fromEntries(ins.data.map(x=>[String(x.proyecto),x.id]));
+    const pi=await sb.from("comisiones_participantes").insert(rows.flatMap(x=>calc(x).map(p=>({calculo_id:idDe[x.po],empleado_id:Number(p.emp),empleado_nombre:liqName(p.emp),pct_participacion:p.pct,comision_bruta:p.bruta,iess_pct:9.45,iess_valor:p.iess,anticipo_descontado:p.anticipo,neto_pagar:p.neto}))));
+    if(pi.error){
+      const del=await sb.from("comisiones_calculos").delete().in("id",ins.data.map(x=>x.id));
+      throw new Error(pi.error.message+(del.error?" Quedaron cálculos sin empleados: elimínalos en Guardados.":""));
+    }
+    rows.forEach(x=>{liqSel.delete(x.po);liqParts.delete(x.po)});
+    alert(rows.length+" liquidaciones guardadas en pendientes de pago.");
+  }catch(e){alert("No se guardó la liquidación: "+e.message);}
+  finally{liqSaving=false;await loadSavedCommissions();renderLiqTotals();}
+}
+async function payAllCommissions(){
+  const pend=(savedCommissions||[]).filter(x=>!x.incluir_pago);
+  if(!pend.length)return alert("No hay comisiones pendientes.");
+  const neto=pend.reduce((a,x)=>a+(x.comisiones_participantes||[]).reduce((b,p)=>b+num(p.neto_pagar),0),0);
+  if(!confirm(`Pasar ${pend.length} comisiones a pagadas, por ${liqMoney(neto)} netos.\n\nEsto solo cambia el estado aquí: no registra el pago ni el rol en Odoo.\n\n¿Continuar?`))return;
+  const {error}=await sb.from("comisiones_calculos").update({incluir_pago:true}).in("id",pend.map(x=>x.id));
+  if(error)alert("No se pudo actualizar: "+error.message);
+  await loadSavedCommissions();
+}
+function initLiq(){
+  ["liqMin","liqDesde","liqBuscar"].forEach(id=>$(id).addEventListener("input",renderLiq));
+  ["liqCobro","liqEstado"].forEach(id=>$(id).addEventListener("change",renderLiq));
+  $("liqTodas").addEventListener("change",e=>{liqVisible().filter(x=>x.estado!=="guardada").forEach(x=>e.target.checked?liqSel.add(x.po):liqSel.delete(x.po));renderLiq()});
+  $("liqAplicar").addEventListener("click",applyLiq);
+  $("liqLimpiar").addEventListener("click",()=>{liqSel.clear();liqParts.clear();renderLiq()});
+  $("liqGuardar").addEventListener("click",saveLiq);
+  $("commPayAllBtn").addEventListener("click",payAllCommissions);
+  const body=$("liqBody");
+  body.addEventListener("change",e=>{const tr=e.target.closest("tr");if(e.target.classList.contains("liq-check")){e.target.checked?liqSel.add(tr.dataset.liq):liqSel.delete(tr.dataset.liq);renderLiq()}});
+  body.addEventListener("input",e=>{
+    const d=e.target.closest(".liq-parte");if(!d)return;
+    const po=d.closest("tr").dataset.liq,p=liqParts.get(po)[d.dataset.i];p[e.target.dataset.k]=e.target.value;
+    d.querySelector("span").textContent=liqMoney(liqCalc(liqRows().find(x=>x.po===po).cobrado,p).neto);renderLiqTotals();
+  });
+  body.addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;const po=b.closest("tr").dataset.liq;
+    if(b.classList.contains("liq-mas")){liqParts.set(po,[...(liqParts.get(po)||[]),{emp:"",pct:$("liqPct").value,anticipo:""}]);liqSel.add(po);renderLiq()}
+    if(b.classList.contains("liq-quitar")){liqParts.get(po).splice(Number(b.closest(".liq-parte").dataset.i),1);renderLiq()}
+    if(b.classList.contains("liq-abrir")){$("commProject").value=po;$("commProject").dispatchEvent(new Event("change"));$("commProject").scrollIntoView({behavior:"smooth",block:"center"})}
+  });
+}
+
 function exportCommissionExcel(){const p=currentCommissionProject();if(!p)return alert("Escribe o elige una PO válida.");const po=p.proyecto;const selected=selectedInvoices();const wb=XLSX.utils.book_new();const resumen=[['Orden de Trabajo','PO '+po],['Proyecto',p.proyecto_nombre||''],['Cliente',$("commClient").value],['Cuenta analítica',$("commAnalytic").value],['Valor de Contrato',num(p.monto_contrato)],['Facturado seleccionado',selected.reduce((a,x)=>a+num(x.monto_total),0)],['Retenciones seleccionadas',selected.reduce((a,x)=>a+num(x.monto_retenciones),0)],['Cobrado seleccionado',selected.reduce((a,x)=>a+num(x.monto_cobrado),0)],['Saldo pendiente',selected.reduce((a,x)=>a+num(x.saldo_pendiente),0)],['Margen esperado',$("commMarginExpected").textContent],['Margen real',$("commMarginReal").textContent],['Base comisión',parseMoney($("commBase").value)]];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(resumen),'Resumen');const parts=[['Empleado','% Participación','Valor Comisiones','9,45%','Neto calculado','Anticipo descontado','Valor Neto a Pagar']];document.querySelectorAll('.participant-row').forEach(r=>parts.push([r.querySelector('.part-emp').selectedOptions[0]?.textContent||'',num(r.querySelector('.part-pct').value),parseMoney(r.querySelector('.part-gross').value),parseMoney(r.querySelector('.part-iess').value),parseMoney(r.querySelector('.part-net').value),num(r.querySelector('.part-anticipo-input').value),Math.round((parseMoney(r.querySelector('.part-net').value)-num(r.querySelector('.part-anticipo-input').value))*100)/100]));XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(parts),'Comisiones');const fac=[['Factura','Cliente','Analítica','Vendedor','Facturado','Retención','Cobrado','Pendiente'],...selected.map(f=>[f.factura,f.cliente,f.analitica,f.vendedor,num(f.monto_total),num(f.monto_retenciones),num(f.monto_cobrado),num(f.saldo_pendiente)])];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(fac),'Facturas');XLSX.writeFile(wb,`Comisiones_PO_${po}_${$("commPeriod").value||"periodo"}.xlsx`)}
 
 /* ============================================================
@@ -4028,6 +4229,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   $("evalModalUpload").addEventListener("click",()=>$("evalFileInput").click());
   $("commRefreshBtn").addEventListener("click",()=>{commissionsLoaded=false;loadCommissionData()});
   $("commNewBtn").addEventListener("click",newCommissionCalc);
+  initLiq();
   $("commProject").addEventListener("change",()=>{editingCalcId=null;$("commSaveBtn").textContent="Guardar cálculo";$("commParticipants").innerHTML="";renderCommissionProject();});
   $("commBaseType").addEventListener("change",renderCommissionProject);
   $("commPct").addEventListener("input",()=>{document.querySelectorAll(".part-pct").forEach(x=>{if(!x.dataset.touched)x.value=$("commPct").value});recalcCommission()});
